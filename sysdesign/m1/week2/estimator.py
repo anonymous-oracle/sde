@@ -49,6 +49,13 @@ def tail_fraction(p_slow, k):
     validate_stage_ms([p_slow, k])
     return 1 - (1 - p_slow)**k
 
+def time_in_system_s(service_s, utilization):
+    if service_s <= 0:
+        raise ValueError
+    if not (0 <= utilization < 1):
+        raise ValueError
+    return service_s / (1 - utilization)
+
 if __name__ == "__main__":
     def close(a, b):
         return abs(a - b) < 1e-9
