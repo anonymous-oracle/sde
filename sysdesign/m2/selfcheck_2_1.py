@@ -188,8 +188,10 @@ def early_close():
 
     def short_server():
         conn, _ = lsock.accept()
-        conn.recv(3)
-        conn.sendall(b"abc")  # echoes only 3 bytes, then hangs up
+        got = b""
+        while len(got) < 10:  # read the whole payload first, so the hang-up below is a normal close
+            got += conn.recv(100)
+        conn.sendall(b"abc")  # echoes only 3 of the 10 bytes, then hangs up normally
         conn.close()
 
     threading.Thread(target=short_server, daemon=True).start()
