@@ -173,6 +173,19 @@ def recv_exact_zero_and_no_overread():
     return (first, rest) == (b"ABCDEFGHIJ", b"KL"), f"first {first!r}, then {rest!r} (nothing may be lost between calls)"
 
 
+def no_overread_after_partial():
+    a, b = pair()
+
+    def run():
+        a.sendall(b"ABCD")
+        time.sleep(0.2)
+        a.sendall(b"EFGHIJKL")  # the last two bytes belong to the NEXT read
+    threading.Thread(target=run, daemon=True).start()
+    first = recv_exact(b, 10)
+    rest = recv_exact(b, 2)
+    return (first, rest) == (b"ABCDEFGHIJ", b"KL"), f"first {first!r}, then {rest!r} (a read must ask only for what is still missing)"
+
+
 check("wire format: 4-byte big-endian length, then the payload", wire_format)
 check("round trip of one message", round_trip)
 check("empty message", empty_message)
@@ -187,5 +200,6 @@ check("peer closes inside the body -> ConnectionError", close_inside_body)
 check("peer closes before any byte -> ConnectionError", close_before_anything)
 check("recv_exact collects pieces", recv_exact_pieces)
 check("recv_exact(0) and no over-read", recv_exact_zero_and_no_overread)
+check("no over-read when the bytes arrive in two parts", no_overread_after_partial)
 print(f"\n{sum(results)} of {len(results)} checks passed")
 os._exit(0)
