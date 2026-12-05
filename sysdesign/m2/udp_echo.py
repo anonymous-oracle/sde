@@ -1,8 +1,23 @@
 import socket
 
+DGRAM_SIZE = 65535
 
+def serve(host: str, port: int):
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.bind((host, port))
+        while True:
+            data, addr = s.recvfrom(DGRAM_SIZE)
+            s.sendto(data, addr)
 
-
+def send_once(host: str, port: int, payload: bytes, timeout: float = 1.0) -> bytes:
+    # try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+            client.settimeout(timeout)
+            client.sendto(payload,(host, port))
+            return client.recvfrom(DGRAM_SIZE)[0]
+    # except TimeoutError as err:
+    #     print(err)
+    #     return b""
 
 if __name__ == "__main__":
     """Self-check for step 2.4 (UDP echo). A tutor-supplied tool, not part of your build.
@@ -16,7 +31,6 @@ if __name__ == "__main__":
     import threading
     import time
 
-    from m2.udp_echo import serve, send_once
 
     HOST = "127.0.0.1"
     results = []
