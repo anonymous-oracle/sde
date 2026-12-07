@@ -2,6 +2,11 @@ import random, socket
 
 DGRAM_SIZE = 65535
 
+def send_copies(listener: socket.socket, packet: bytes, receiver_addr: str, receiver_port: int, copies: int = 1):
+    for _ in range(copies):
+        listener.sendto(packet, (receiver_addr, receiver_port))        
+
+
 def run_proxy(listen_port: int, server_host: str, server_port: int, drop: float = 0.0, dup: float = 0.0, reorder: float = 0.0, seed: int | None = None) -> None:
     rng = random.Random(seed)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as listener:
@@ -10,33 +15,37 @@ def run_proxy(listen_port: int, server_host: str, server_port: int, drop: float 
         slot = None
         while True:
             packet, addr = listener.recvfrom(DGRAM_SIZE)
-            if addr == (server_host, server_port):
-                if recent_addr is not None:
-                    listener.sendto(packet, (recent_addr, recent_port))
-                else:
-                    recent_addr, recent_port = addr[0], addr[1]
-            elif addr == (recent_addr, recent_port):
-                listener.sendto(packet, (server_host, server_port))
-            else:
-                listener.sendto(packet, (server_host, server_port))
+            if addr != (server_host, server_port) and recent_addr is None:
                 recent_addr, recent_port = addr[0], addr[1]
+            copies = 1
             if rng.random() < drop:
                 continue
             if rng.random() < dup:
                 copies = 2
-            if slot is not None:
+            if slot is None:
                 if rng.random() < reorder:
                     if addr == (server_host, server_port):
                         slot = (packet, (recent_addr, recent_port), copies)
-                    elif addr == (recent_addr, recent_addr):
+                    elif addr == (recent_addr, recent_port):
                         slot = (packet, (server_host, server_port), copies)
                     copies = 1
                     continue
             else:
                 if slot is not None:
                     packet, addr, copies = slot[0], slot[1], slot[2]
-                for _ in range(copies):
-                    listener.sendto(packet, addr)
+                    slot = None
+                send_copies(listener, packet, addr[0], addr[1], copies)
+                continue
+            if addr == (server_host, server_port):
+                if recent_addr is not None:
+                    send_copies(listener, packet, recent_addr, recent_port, copies)
+                else:
+                    recent_addr, recent_port = addr[0], addr[1]
+            elif addr == (recent_addr, recent_port):
+                send_copies(listener, packet, server_host, server_port, copies)
+            else:
+                send_copies(listener, packet, server_host, server_port, copies)
+                recent_addr, recent_port = addr[0], addr[1]
         
 
 if __name__ == "__main__":
