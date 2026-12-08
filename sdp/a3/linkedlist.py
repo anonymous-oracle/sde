@@ -5,9 +5,33 @@ class Node:
 
 class LinkedList:
     def __init__(self):
-        self.head = None
+        self.head: Node = None
 
-    def
+    def push_front(self, v):
+        new_node = Node(v)
+        if not self.head:
+            self.head = new_node
+        else:
+            new_node.next = self.head
+            self.head = new_node
+    def to_list(self):
+        nodes = []
+        curr:Node = self.head
+        while curr != None:
+            nodes.append(curr.value)
+            curr = curr.next
+        return nodes
+
+    def remove_first(self, v):
+        if not self.head:
+            return False
+        curr = self.head
+        while curr != None:
+            if curr.value == v:
+                self.head = self.head.next
+                return True
+            curr = curr.next
+        return False
 
 ll = LinkedList()
 ll.push_front(3); ll.push_front(2); ll.push_front(1)
