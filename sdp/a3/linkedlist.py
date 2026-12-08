@@ -26,10 +26,12 @@ class LinkedList:
         if not self.head:
             return False
         curr = self.head
+        prev = None
         while curr != None:
             if curr.value == v:
-                self.head = self.head.next
+                prev.next = curr.next
                 return True
+            prev = curr
             curr = curr.next
         return False
 
