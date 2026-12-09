@@ -28,7 +28,10 @@ class LinkedList:
         curr = self.head
         prev = None
         while curr != None:
-            if curr.value == v:
+            if self.head and self.head.value == v:
+                self.head = self.head.next
+                return True
+            elif curr.value == v:
                 prev.next = curr.next
                 return True
             prev = curr

@@ -1,4 +1,4 @@
-class HashMap:
+class HashTable:
 
     def __init__(self, m=8, resizing=False):
         self.m = m
@@ -14,7 +14,7 @@ class HashMap:
     def len(self):
         return self.n
     
-    def put(self, key, value):
+    def set(self, key, value):
         bucket = hash(key) % self.m
         exists = False
         for k, v in self.buckets[bucket]:
@@ -43,7 +43,7 @@ class HashMap:
                 return v
         return None
 
-    def delete(self, key):
+    def remove(self, key):
         bucket = hash(key) % self.m 
         key_found = False
         value = None
@@ -58,32 +58,15 @@ class HashMap:
             self.n -= 1
 
 if __name__ == "__main__":
-    from week1.bench import percentile
-    import time
-    hm = HashMap(resizing=True)
-    for i in range(10000):
-        hm.put(i, i)
-    print(f"""Buckets: {hm.m}\t Number of entries: {hm.len}""")
-    lookup_durations = []
-    for i in range(10000):
-        t0 = time.perf_counter_ns()
-        hm.get(i)
-        t1 = time.perf_counter_ns() - t0
-        lookup_durations.append(t1 / 1000)
-    lookup_durations = sorted(lookup_durations)
-    for p in [50, 95, 99]:
-        print(f"""Percentile for p: {percentile(lookup_durations, p)}""")
-
-    hm = HashMap()
-    for i in range(10000):
-        hm.put(i, i)
-    print(f"""Buckets: {hm.m}\t Number of entries: {hm.len}""")
-    lookup_durations = []
-    for i in range(10000):
-        t0 = time.perf_counter_ns()
-        hm.get(i)
-        t1 = time.perf_counter_ns() - t0
-        lookup_durations.append(t1 / 1000)
-    lookup_durations = sorted(lookup_durations)
-    for p in [50, 95, 99]:
-        print(f"""Percentile for p: {percentile(lookup_durations, p)}""")
+    h = HashTable(5)
+    h.set(12, "a"); h.set(7, "b"); h.set(20, "c")
+    print(h.get(12), h.get(7), h.get(20))   # a b c
+    h.set(7, "B")
+    print(h.get(7))                         # B
+    h.remove(12)
+    print(h.get(7))                         # B
+    for key in (12, 99):
+        try:
+            h.get(key)
+        except KeyError:
+            print("missing", key)           # missing 12, then missing 99
